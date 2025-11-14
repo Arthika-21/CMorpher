@@ -1,0 +1,171 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <title>Code Morpher</title>
+
+  <script src="https://cdn.tailwindcss.com"></script>
+
+  <!-- PrismJS -->
+  <link href="https://cdn.jsdelivr.net/npm/prismjs@1.29.0/themes/prism-tomorrow.min.css" rel="stylesheet">
+  <script src="https://cdn.jsdelivr.net/npm/prismjs@1.29.0/prism.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/prismjs@1.29.0/components/prism-java.min.js"></script>
+
+  <style>
+    ::-webkit-scrollbar { width: 8px; }
+    ::-webkit-scrollbar-thumb { background: #4b5563; border-radius: 4px; }
+    ::-webkit-scrollbar-thumb:hover { background: #6366f1; }
+
+    .fade-out { opacity: 0; transition: opacity 0.6s ease; }
+    .slide-down { transform: translateY(300px); transition: transform 0.6s ease; }
+
+    pre[class*="language-"],
+    code[class*="language-"] {
+        background: transparent !important;
+        box-shadow: none !important;
+    }
+    pre[class*="language-"] {
+        padding: 0 !important;
+        margin: 0 !important;
+    }
+  </style>
+</head>
+
+<!-- FIX: Allow whole page to scroll -->
+<body class="bg-gray-950 text-white min-h-screen flex flex-col font-sans overflow-y-auto">
+
+  <nav class="w-full bg-gray-900 py-4 px-10 flex items-center justify-between shadow-md fixed top-0 left-0 z-10">
+    <h1 class="text-2xl font-bold text-indigo-400">Code Morpher</h1>
+  </nav>
+
+  <div id="centerContainer" class="flex flex-col items-center justify-center text-center h-screen space-y-6 transition">
+    <div id="helloMain" class="text-3xl md:text-4xl font-semibold text-gray-200">Hello, How Can I Help You?</div>
+
+    <div class="w-full flex justify-center">
+      <div class="flex items-center bg-gray-800 rounded-full px-6 py-3 w-11/12 max-w-2xl">
+        <input id="dslInput" type="text" placeholder="Ask something..."
+          class="flex-grow bg-transparent text-gray-300 placeholder-gray-500 focus:outline-none text-lg"
+          oninput="toggleButton()" onkeydown="if(event.key === 'Enter') generateJava()">
+        <button id="sendBtn" onclick="generateJava()" disabled
+          class="ml-3 bg-indigo-600 hover:bg-indigo-700 disabled:bg-gray-700 rounded-full p-3 transition">
+          <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24"
+            stroke-width="2" stroke="white" class="w-6 h-6">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M5 12h14M12 5l7 7-7 7" />
+          </svg>
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- FIX: Let chat area grow freely, page scrolls naturally -->
+  <div id="chatContainer" class="hidden w-full max-w-5xl mx-auto px-4 pt-28 pb-40 space-y-6"></div>
+
+  <div id="bottomInputBar" class="hidden fixed bottom-0 left-0 w-full bg-gray-900 py-4 px-6 flex items-center justify-center shadow-lg">
+    <div class="flex items-center bg-gray-800 rounded-full px-6 py-3 w-full max-w-3xl">
+      <input id="dslInputBottom" type="text" placeholder="Ask something..."
+        class="flex-grow bg-transparent text-gray-300 placeholder-gray-500 focus:outline-none text-lg"
+        oninput="toggleButtonBottom()" onkeydown="if(event.key === 'Enter') generateJavaBottom()">
+      <button id="sendBtnBottom" onclick="generateJavaBottom()" disabled
+        class="ml-3 bg-indigo-600 hover:bg-indigo-700 disabled:bg-gray-700 rounded-full p-3 transition">
+        <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24"
+          stroke-width="2" stroke="white" class="w-6 h-6">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M5 12h14M12 5l7 7-7 7" />
+        </svg>
+      </button>
+    </div>
+  </div>
+
+  <script>
+    function toggleButton() {
+      const v = document.getElementById('dslInput').value.trim();
+      document.getElementById('sendBtn').disabled = v === "";
+    }
+
+    function toggleButtonBottom() {
+      const v = document.getElementById('dslInputBottom').value.trim();
+      document.getElementById('sendBtnBottom').disabled = v === "";
+    }
+
+    function shiftUI() {
+      const center = document.getElementById("centerContainer");
+      const hello = document.getElementById("helloMain");
+      const chat = document.getElementById("chatContainer");
+      const bottom = document.getElementById("bottomInputBar");
+
+      hello.classList.add("fade-out");
+
+      setTimeout(() => { center.classList.add("slide-down"); }, 200);
+      setTimeout(() => {
+        center.classList.add("hidden");
+        chat.classList.remove("hidden");
+        bottom.classList.remove("hidden");
+      }, 600);
+    }
+
+    async function generateJava() {
+      const input = document.getElementById('dslInput').value.trim();
+      if (!input) return;
+      shiftUI();
+      await processMessage(input);
+    }
+
+    async function generateJavaBottom() {
+      const input = document.getElementById('dslInputBottom').value.trim();
+      if (!input) return;
+      await processMessage(input);
+    }
+
+    async function processMessage(input) {
+      const chatContainer = document.getElementById('chatContainer');
+
+      const userMsg = document.createElement('div');
+      userMsg.className = "text-right";
+      userMsg.innerHTML = `<div class="inline-block bg-indigo-600 text-white px-4 py-2 rounded-2xl max-w-2xl break-words shadow-md">${input}</div>`;
+      chatContainer.appendChild(userMsg);
+
+      document.getElementById('dslInput').value = "";
+      document.getElementById('dslInputBottom').value = "";
+      toggleButton();
+      toggleButtonBottom();
+
+      const botMsg = document.createElement('div');
+      botMsg.className = "text-left w-full";
+      botMsg.innerHTML = `<div class="inline-block bg-gray-800 text-gray-300 px-4 py-3 rounded-2xl shadow-md">Generating...</div>`;
+      chatContainer.appendChild(botMsg);
+
+      try {
+        const res = await fetch("https://code-morpher-a-tzd2.onrender.com/generate", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ dsl_input: input })
+        });
+
+        const data = await res.json();
+        const result = data.java_code || "Error";
+
+        botMsg.innerHTML = `
+            <div class="relative bg-gray-900 p-4 rounded-xl border border-gray-700">
+                <button class="absolute top-2 right-2 bg-gray-700 hover:bg-gray-600 text-white px-3 py-1 rounded text-xs"
+                    onclick="copyCode(this)">
+                    Copy
+                </button>
+
+                <pre class="language-java mt-6"><code class="language-java">${Prism.highlight(result, Prism.languages.java, 'java')}</code></pre>
+            </div>
+        `;
+
+      } catch (err) {
+        botMsg.innerHTML = `<div class="inline-block bg-red-700 text-white px-4 py-3 rounded-2xl shadow-md">Error</div>`;
+      }
+    }
+
+    function copyCode(button) {
+      const code = button.parentElement.querySelector("code").innerText;
+      navigator.clipboard.writeText(code);
+      button.textContent = "Copied!";
+      setTimeout(() => button.textContent = "Copy", 1500);
+    }
+  </script>
+
+</body>
+</html>
